@@ -3,8 +3,8 @@ import math
 import random
 import pygame
 from config import (
-    Colors, CELL_SIZE, GRID_WIDTH, GRID_HEIGHT,
-    WINDOW_WIDTH, WINDOW_HEIGHT, GameState, FoodType, Direction,
+    Colors, CELL_SIZE,
+    WINDOW_WIDTH, WINDOW_HEIGHT, FoodType, Direction,
 )
 
 
@@ -16,6 +16,13 @@ def _lerp_color(c1: tuple[int, int, int], c2: tuple[int, int, int],
         int(c1[1] + (c2[1] - c1[1]) * t),
         int(c1[2] + (c2[2] - c1[2]) * t),
     )
+
+
+_FOOD_COLOR_MAP = {
+    FoodType.NORMAL: Colors.FOOD_NORMAL,
+    FoodType.BONUS: Colors.FOOD_BONUS,
+    FoodType.SLOW: Colors.FOOD_SLOW,
+}
 
 
 class Particle:
@@ -89,7 +96,7 @@ class Renderer:
             margin = 1
             rect = pygame.Rect(px + margin, py + margin,
                              CELL_SIZE - margin * 2, CELL_SIZE - margin * 2)
-            radius = 6 if i == 0 else 4
+            radius = 3 + int(1.5 * math.sin(tick * 0.1 + i * 0.5))
             pygame.draw.rect(self.screen, color, rect, border_radius=radius)
 
         # 蛇头眼睛
@@ -143,12 +150,7 @@ class Renderer:
                              (glow_radius, glow_radius), glow_radius)
             self.screen.blit(glow_surf, (px - glow_radius, py - glow_radius))
 
-        color_map = {
-            FoodType.NORMAL: Colors.FOOD_NORMAL,
-            FoodType.BONUS: Colors.FOOD_BONUS,
-            FoodType.SLOW: Colors.FOOD_SLOW,
-        }
-        color = color_map.get(food.type, Colors.FOOD_NORMAL)
+        color = _FOOD_COLOR_MAP.get(food.type, Colors.FOOD_NORMAL)
         pygame.draw.circle(self.screen, color, (px, py), CELL_SIZE // 2 - 2)
 
     # === 障碍物 ===
@@ -164,7 +166,6 @@ class Renderer:
     def draw_hud(self, score_manager) -> None:
         """绘制顶部分数和最高分"""
         # 半透明背景条
-        hud_rect = pygame.Rect(0, 0, WINDOW_WIDTH, 32)
         hud_surf = pygame.Surface((WINDOW_WIDTH, 32), pygame.SRCALPHA)
         hud_surf.fill((0, 0, 0, 120))
         self.screen.blit(hud_surf, (0, 0))
@@ -271,12 +272,7 @@ class Renderer:
         """在指定网格位置产生粒子爆发"""
         px = grid_pos[0] * CELL_SIZE + CELL_SIZE // 2
         py = grid_pos[1] * CELL_SIZE + CELL_SIZE // 2
-        color_map = {
-            FoodType.NORMAL: Colors.FOOD_NORMAL,
-            FoodType.BONUS: Colors.FOOD_BONUS,
-            FoodType.SLOW: Colors.FOOD_SLOW,
-        }
-        color = color_map.get(food_type, Colors.PARTICLE)
+        color = _FOOD_COLOR_MAP.get(food_type, Colors.PARTICLE)
         count = 15 if food_type == FoodType.BONUS else 8
         for _ in range(count):
             self._particles.append(Particle(px, py, color))
