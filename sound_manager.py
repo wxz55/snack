@@ -1,5 +1,6 @@
 """程序化音效管理（无需外部音频文件）"""
 import math
+import random
 import struct
 import pygame
 
@@ -22,7 +23,6 @@ def _generate_sine_wave(frequency: float, duration: float,
 def _generate_noise(duration: float, volume: float = 0.2,
                     sample_rate: int = 22050) -> pygame.mixer.Sound:
     """生成白噪声音效（用于死亡音效）"""
-    import random
     num_samples = int(sample_rate * duration)
     samples = []
     for i in range(num_samples):

@@ -2,11 +2,12 @@
 import sys
 import pygame
 from config import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, CELL_SIZE, GRID_WIDTH, GRID_HEIGHT,
+    WINDOW_WIDTH, WINDOW_HEIGHT,
     GameState, Direction, FoodType, Colors,
     INITIAL_GAME_SPEED, MAX_GAME_SPEED, SPEED_INCREMENT,
     FOODS_PER_SPEEDUP, SLOW_SPEED_PENALTY,
-    INITIAL_OBSTACLES, MAX_OBSTACLES, FOODS_PER_OBSTACLE,
+    INITIAL_OBSTACLES, FOODS_PER_OBSTACLE,
+    INPUT_TICK_MS,
 )
 from snake import Snake
 from food import spawn_food
@@ -53,25 +54,8 @@ class Game:
         blocked = self.snake.positions_set() | self.obstacles
         self.food = spawn_food(blocked)
 
-    def _handle_input(self) -> None:
-        """处理全局输入（在任意状态都生效的按键）"""
-        now = pygame.time.get_ticks()
-        keys = pygame.key.get_pressed()
-
-        # 输入采样间隔
-        if now - self.last_input_tick < 120:
-            return
-        self.last_input_tick = now
-
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                self._quit()
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_m:
-                    self.sound_manager.toggle_mute()
-                    self.renderer.clear_particles()
-
+    def _process_input(self, keys) -> None:
+        """处理状态特定的键盘输入"""
         if self.state == GameState.MENU:
             self._handle_menu_input(keys)
         elif self.state == GameState.PLAYING:
@@ -80,6 +64,10 @@ class Game:
             self._handle_paused_input(keys)
         elif self.state == GameState.GAME_OVER:
             self._handle_gameover_input(keys)
+
+        # 静音切换（任意状态下生效）
+        if keys[pygame.K_m]:
+            self.sound_manager.toggle_mute()
 
     def _handle_menu_input(self, keys) -> None:
         if keys[pygame.K_SPACE]:
@@ -117,21 +105,25 @@ class Game:
 
         self.tick_counter += 1
 
-        # 蛇移动
-        self.snake.move()
+        # 检查下一步是否会吃到食物
+        next_head = (self.snake.head()[0] + self.snake.direction.value[0],
+                     self.snake.head()[1] + self.snake.direction.value[1])
+        will_eat = (next_head == self.food.position)
 
-        # 碰撞检测
+        # 单次移动调用
+        self.snake.move(food_eaten=will_eat)
+
+        # 碰撞检测（在 move 之后）
         if self.snake.check_wall_collision() or \
            self.snake.check_self_collision() or \
            self.snake.check_obstacle_collision(self.obstacles):
             self._on_death()
             return
 
-        # 吃食物检测
-        if self.snake.head() == self.food.position:
-            food = self.food
-            self._on_food_eaten(food)
-            # 生成新食物
+        # 处理吃食物
+        if will_eat:
+            food_eaten = self.food  # 保存引用再生成新食物
+            self._on_food_eaten(food_eaten)
             blocked = self.snake.positions_set() | self.obstacles
             self.food = spawn_food(blocked)
 
@@ -151,15 +143,12 @@ class Game:
         # 粒子
         self.renderer.particle_burst(food.position, food.type)
 
-        # 蛇成长
-        self.snake.move(food_eaten=True)
-
         self.foods_eaten += 1
 
-        # 速度调整
-        if is_slow and self.game_speed >= INITIAL_GAME_SPEED:
+        # 速度调整（使用 food.speed_effect 属性）
+        if food.speed_effect != 0:
             self.game_speed = max(INITIAL_GAME_SPEED - 2,
-                                  self.game_speed - SLOW_SPEED_PENALTY)
+                                  self.game_speed + food.speed_effect)
 
         # 加速
         if self.foods_eaten % FOODS_PER_SPEEDUP == 0 and \
@@ -168,7 +157,7 @@ class Game:
 
         # 新增障碍物
         if self.foods_eaten % FOODS_PER_OBSTACLE == 0:
-            blocked = self.snake.positions_set() | {self.food.position}
+            blocked = self.snake.positions_set() | {food.position}
             self.obstacles = add_one_obstacle(self.obstacles, blocked)
 
     def _on_death(self) -> None:
@@ -217,7 +206,18 @@ class Game:
 
         while True:
             dt = self.clock.tick(60)  # 60 FPS 渲染
-            self._handle_input()
+
+            # 始终排空事件队列
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    self._quit()
+
+            # 限制键盘输入采样频率
+            now = pygame.time.get_ticks()
+            if now - self.last_input_tick >= INPUT_TICK_MS:
+                self.last_input_tick = now
+                keys = pygame.key.get_pressed()
+                self._process_input(keys)
 
             if self.state == GameState.PLAYING:
                 game_tick_accumulator += dt

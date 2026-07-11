@@ -1,6 +1,6 @@
 """蛇的数据结构、移动、碰撞检测"""
 from collections import deque
-from config import CELL_SIZE, GRID_WIDTH, GRID_HEIGHT, Direction
+from config import GRID_WIDTH, GRID_HEIGHT, Direction
 
 
 class Snake:
@@ -57,7 +57,7 @@ class Snake:
 
     def check_self_collision(self) -> bool:
         """检查蛇头是否撞到自己身体"""
-        return self._body[0] in list(self._body)[1:]
+        return self._body.count(self._body[0]) > 1
 
     def check_obstacle_collision(self, obstacles: set[tuple[int, int]]) -> bool:
         """检查蛇头是否撞到障碍物"""
