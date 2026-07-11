@@ -281,6 +281,10 @@ class Renderer:
         """更新所有粒子状态，移除已死亡的"""
         self._particles = [p for p in self._particles if p.update()]
 
+    def clear_particles(self) -> None:
+        """清除所有粒子"""
+        self._particles.clear()
+
     def draw_particles(self) -> None:
         """绘制所有活跃粒子"""
         for p in self._particles:

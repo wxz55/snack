@@ -36,7 +36,6 @@ class Game:
         self.last_input_tick = 0
         self.tick_counter = 0  # 用于动画
 
-        self._direction_queue: list[Direction] = []  # 方向输入队列
 
     def _reset_game(self) -> None:
         """重置游戏状态开始新一局"""
@@ -44,7 +43,7 @@ class Game:
         self.game_speed = INITIAL_GAME_SPEED
         self.foods_eaten = 0
         self.score_manager.reset()
-        self._direction_queue.clear()
+        self.tick_counter = 0
 
         # 生成初始障碍物（避开蛇的初始位置）
         blocked = self.snake.positions_set()
@@ -71,7 +70,7 @@ class Game:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_m:
                     self.sound_manager.toggle_mute()
-                    self.renderer._particles.clear()
+                    self.renderer.clear_particles()
 
         if self.state == GameState.MENU:
             self._handle_menu_input(keys)
@@ -158,8 +157,8 @@ class Game:
         self.foods_eaten += 1
 
         # 速度调整
-        if is_slow and self.game_speed > INITIAL_GAME_SPEED:
-            self.game_speed = max(INITIAL_GAME_SPEED,
+        if is_slow and self.game_speed >= INITIAL_GAME_SPEED:
+            self.game_speed = max(INITIAL_GAME_SPEED - 2,
                                   self.game_speed - SLOW_SPEED_PENALTY)
 
         # 加速
