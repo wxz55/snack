@@ -5,6 +5,7 @@ from config import (
     FoodType, GRID_WIDTH, GRID_HEIGHT,
     FOOD_NORMAL_PROB, FOOD_BONUS_PROB, FOOD_SLOW_PROB,
     SCORE_NORMAL, SCORE_BONUS, SCORE_SLOW,
+    SLOW_SPEED_PENALTY,
 )
 
 
@@ -26,7 +27,7 @@ class Food:
     def speed_effect(self) -> int:
         """返回对游戏速度的影响值，0 表示无影响"""
         if self.type == FoodType.SLOW:
-            return -2  # 具体值在 game.py 中处理
+            return -SLOW_SPEED_PENALTY  # 具体值在 game.py 中处理
         return 0
 
 
